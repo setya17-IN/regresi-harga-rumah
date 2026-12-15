@@ -33,62 +33,10 @@ def rupiah(juta):
 
 st.title("🏠 Prediksi Harga Rumah dengan Linear Regression")
 
-tab1, tab2, tab3, tab4 = st.tabs(
-    ["Data", "Eksplorasi", "Model & Evaluasi", "Prediksi Harga"]
-)
-
-# ---------------- TAB 1: DATA ----------------
-with tab1:
-    st.subheader("Dataset Harga Rumah")
-    st.write(f"Jumlah data: **{len(df)}** baris | Jumlah kolom: **{df.shape[1]}**")
-    st.dataframe(df, use_container_width=True)
-    st.subheader("Keterangan Kolom")
-    st.markdown(
-        "- **luas_m2**: luas rumah (m²)\n"
-        "- **kamar**: jumlah kamar tidur\n"
-        "- **kamar_mandi**: jumlah kamar mandi\n"
-        "- **usia_rumah**: umur rumah (tahun)\n"
-        "- **jarak_kota_km**: jarak dari pusat kota (km)\n"
-        "- **harga_juta**: harga rumah (juta rupiah), **target yang diprediksi**"
-    )
-    st.subheader("Statistik Deskriptif")
-    st.dataframe(df.describe().T.round(2), use_container_width=True)
-
-# ---------------- TAB 2: EKSPLORASI ----------------
-with tab2:
-    st.subheader("Distribusi Harga Rumah")
-    fig, ax = plt.subplots(figsize=(8, 3.8))
-    ax.hist(df[TARGET], bins=30, color="steelblue", edgecolor="white")
-    ax.set_xlabel("Harga rumah (juta rupiah)")
-    ax.set_ylabel("Frekuensi")
-    st.pyplot(fig)
-    st.caption(f"Skewness: {df[TARGET].skew():.2f} (dekat 0 = distribusi hampir simetris)")
-
-    st.subheader("Korelasi Tiap Variabel dengan Harga")
-    korelasi = df.corr()[TARGET].drop(TARGET).sort_values()
-    fig2, ax2 = plt.subplots(figsize=(8, 3.8))
-    ax2.barh(korelasi.index, korelasi.values,
-             color=["tomato" if v < 0 else "steelblue" for v in korelasi.values])
-    ax2.axvline(0, color="black", linewidth=0.8)
-    ax2.set_xlabel("Korelasi")
-    st.pyplot(fig2)
-    st.dataframe(korelasi.round(2).rename("Korelasi").to_frame().T,
-                 use_container_width=True)
-
-    st.subheader("Hubungan Tiap Variabel dengan Harga")
-    fig3, axes = plt.subplots(2, 3, figsize=(14, 7))
-    for a, f in zip(axes.ravel(), FITUR):
-        a.scatter(df[f], df[TARGET], s=8, alpha=0.5, color="teal")
-        a.set_xlabel(f)
-        a.set_ylabel(TARGET)
-        a.set_title(f"{f} vs {TARGET}")
-    for a in axes.ravel()[len(FITUR):]:
-        a.axis("off")
-    plt.tight_layout()
-    st.pyplot(fig3)
+tab_eval, tab_pred = st.tabs(["Evaluasi Model", "Prediksi Data Baru"])
 
 # ---------------- TAB 3: MODEL & EVALUASI ----------------
-with tab3:
+with tab_eval:
     st.subheader("Evaluasi pada Data Uji (20%)")
     mae = mean_absolute_error(y_test, y_pred)
     mse = mean_squared_error(y_test, y_pred)
@@ -116,7 +64,7 @@ with tab3:
 
     st.subheader("Koefisien Model")
     koef = pd.DataFrame({"Variabel": FITUR, "Koefisien": model.coef_}).round(4)
-    st.dataframe(koef, use_container_width=True, hide_index=True)
+    st.dataframe(koef, width="stretch", hide_index=True)
     persamaan = f"Harga = {model.intercept_:.4f}"
     for n, k in zip(FITUR, model.coef_):
         persamaan += f" {'+' if k >= 0 else '-'} {abs(k):.4f}×{n}"
@@ -129,10 +77,10 @@ with tab3:
     hasil = pd.DataFrame({"Harga Aktual (juta)": y_test.values,
                           "Harga Prediksi (juta)": y_pred})
     hasil["Selisih (juta)"] = hasil["Harga Prediksi (juta)"] - hasil["Harga Aktual (juta)"]
-    st.dataframe(hasil.head(10).round(2), use_container_width=True)
+    st.dataframe(hasil.head(10).round(2), width="stretch")
 
 # ---------------- TAB 4: PREDIKSI ----------------
-with tab4:
+with tab_pred:
     st.subheader("Prediksi Harga Rumah")
     st.write("Atur karakteristik rumah, lalu lihat estimasi harganya.")
     k1, k2 = st.columns(2)
@@ -156,4 +104,4 @@ with tab4:
     st.success(f"Estimasi harga: **{rupiah(harga)}** ({harga:,.1f} juta rupiah)")
     st.caption(f"Perkiraan rentang (± MAE {mae:.0f} juta): "
                f"{rupiah(max(harga - mae, 0))} sampai {rupiah(harga + mae)}")
-    st.dataframe(data_baru, use_container_width=True, hide_index=True)
+    st.dataframe(data_baru, width="stretch", hide_index=True)
